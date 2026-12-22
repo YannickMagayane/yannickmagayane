@@ -76,19 +76,12 @@ Exploration, visualization and forecasting on mining sector data.
 </td>
 </tr>
 <tr>
-<td width="50%" valign="top">
+<td colspan="2" valign="top">
 
 ### [HyperSaro: full Django shop](https://github.com/YannickMagayane/E-commerce_produit_alimentaire)
 Complete e-commerce site for food products: accounts, catalog, cart, orders, receipts, mobile money payments and a management dashboard.
 
 `Django 5.2` `django-allauth` `Tailwind CSS`
-</td>
-<td width="50%" valign="top">
-
-### [MyHealth Companion: mobile app](https://github.com/YannickMagayane/health)
-React Native app to follow your health: symptom tracker, medical results with charts, appointments, notifications and an AI chat.
-
-`React Native` `Expo` `React Navigation`
 </td>
 </tr>
 <tr>
