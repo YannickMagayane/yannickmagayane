@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -23,7 +24,8 @@ QUERY = """query($login: String!) { user(login: $login) {
 
 YEAR_QUERY = """query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) {
   contributionsCollection(from: $from, to: $to) {
-    totalCommitContributions totalPullRequestContributions totalPullRequestReviewContributions
+    totalCommitContributions totalPullRequestContributions totalPullRequestReviewContributions restrictedContributionsCount
+    commitContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions { totalCount } }
     contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
   } } }"""
 
@@ -53,6 +55,37 @@ def fetch(token):
     return user
 
 
+def rest(token, url):
+    req = urllib.request.Request(url, headers={"Authorization": f"bearer {token}", "User-Agent": "profile-stats",
+                                               "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r), r.headers.get("Link", "")
+
+
+def pages(token, url):
+    while url:
+        items, link = rest(token, url)
+        yield from items
+        nxt = [p.split(";")[0].strip("<> ") for p in link.split(",") if 'rel="next"' in p]
+        url = nxt[0] if nxt else None
+
+
+def private_commits(token, year):
+    """Counts this year's commits authored by LOGIN on the default branch of each private repository the token can read.
+    Returns None when the token cannot read commits (no Contents permission)."""
+    total, readable = 0, 0
+    for repo in pages(token, "https://api.github.com/user/repos?visibility=private&per_page=100"):
+        url = (f"https://api.github.com/repos/{repo['full_name']}/commits?author={LOGIN}"
+               f"&since={year}-01-01T00:00:00Z&until={year}-12-31T23:59:59Z&per_page=100")
+        try:
+            total += sum(1 for _ in pages(token, url))
+            readable += 1
+        except urllib.error.HTTPError as e:
+            if e.code not in (403, 404, 409):  # 409: empty repository
+                raise
+    return total if readable else None
+
+
 def streaks(days):
     """Current streak (today may still be empty) and longest streak, in days."""
     longest = run = 0
@@ -79,8 +112,14 @@ def render(u):
     year = u["since"] + len(u["years"]) - 1
     year_days = [d for w in latest["contributionCalendar"]["weeks"] for d in w["contributionDays"]]
     active = sum(1 for d in year_days if d["contributionCount"])
-    commit_label = "commits" if u.get("sees_private", True) else "public commits"
-    tiles = [(f"{latest['totalCommitContributions']:,}", f"{commit_label}, in {year}"),
+    public_commits = latest["totalCommitContributions"] - sum(
+        r["contributions"]["totalCount"] for r in latest.get("commitContributionsByRepository", []) if r["repository"]["isPrivate"])
+    hidden = latest["restrictedContributionsCount"] > 0
+    if hidden and u.get("private_commits") is not None:
+        commits, commit_label = public_commits + u["private_commits"], "commits"
+    else:
+        commits, commit_label = latest["totalCommitContributions"], "public commits" if hidden else "commits"
+    tiles = [(f"{commits:,}", f"{commit_label}, in {year}"),
              (f"{latest['contributionCalendar']['totalContributions']:,}", f"contributions, in {year}"),
              (f"{active}", f"active days, in {year}"),
              (f"{current} d", "current streak"),
@@ -140,7 +179,9 @@ def main():
     except Exception as e:  # diagnostic only
         print("REST check failed:", type(e).__name__, getattr(e, "code", ""))
     user = fetch(token)
-    user["sees_private"] = private_repos > 0
+    year = dt.datetime.now(dt.timezone.utc).year
+    user["private_commits"] = private_commits(token, year) if private_repos else None
+    print("private commits counted over REST:", user["private_commits"])
     by_repo = user["contributionsCollection"]["commitContributionsByRepository"]
     private = sum(r["contributions"]["totalCount"] for r in by_repo if r["repository"]["isPrivate"])
     print(f"visible repositories with commits: {len(by_repo)}, private: {sum(r['repository']['isPrivate'] for r in by_repo)}, "
