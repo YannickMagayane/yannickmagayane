@@ -36,7 +36,7 @@ def graphql(token, query, variables):
         data = json.load(r)
     if "errors" in data:
         sys.exit(f"GraphQL error: {data['errors'][0].get('message', 'unknown')}")
-    return data["data"]["user"]
+    return data["data"].get("user") or data["data"].get("viewer")
 
 
 def fetch(token):
@@ -126,6 +126,11 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     kinds = {"github_pat_": "fine-grained personal token", "ghp_": "classic personal token", "ghs_": "GitHub Actions token", "gho_": "OAuth token"}
     print("token type:", next((v for k, v in kinds.items() if token.startswith(k)), "unknown"))
+    try:
+        seen = graphql(token, "query { viewer { repositories(privacy: PRIVATE) { totalCount } } }", {})
+        print("private repositories the token can open:", seen["repositories"]["totalCount"])
+    except SystemExit as e:
+        print("private repository check failed:", e)
     user = fetch(token)
     by_repo = user["contributionsCollection"]["commitContributionsByRepository"]
     private = sum(r["contributions"]["totalCount"] for r in by_repo if r["repository"]["isPrivate"])
