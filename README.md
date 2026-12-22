@@ -1,3 +1,5 @@
+![Yannick Magayane: Software Engineer & Data Scientist](assets/banner.png)
+
 # Hi, I'm Yannick Magayane
 
 Software engineer and data scientist based in Lubumbashi, DR Congo. I build web and mobile products with Django and React Native, and I use machine learning for health, mining and business data.
