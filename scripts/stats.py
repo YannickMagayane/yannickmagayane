@@ -79,7 +79,8 @@ def render(u):
     year = u["since"] + len(u["years"]) - 1
     year_days = [d for w in latest["contributionCalendar"]["weeks"] for d in w["contributionDays"]]
     active = sum(1 for d in year_days if d["contributionCount"])
-    tiles = [(f"{latest['totalCommitContributions']:,}", f"commits, in {year}"),
+    commit_label = "commits" if u.get("sees_private", True) else "public commits"
+    tiles = [(f"{latest['totalCommitContributions']:,}", f"{commit_label}, in {year}"),
              (f"{latest['contributionCalendar']['totalContributions']:,}", f"contributions, in {year}"),
              (f"{active}", f"active days, in {year}"),
              (f"{current} d", "current streak"),
@@ -127,11 +128,12 @@ def main():
     kinds = {"github_pat_": "fine-grained personal token", "ghp_": "classic personal token", "ghs_": "GitHub Actions token", "gho_": "OAuth token"}
     print("token type:", next((v for k, v in kinds.items() if token.startswith(k)), "unknown"))
     try:
-        seen = graphql(token, "query { viewer { repositories(privacy: PRIVATE) { totalCount } } }", {})
-        print("private repositories the token can open:", seen["repositories"]["totalCount"])
-    except SystemExit as e:
-        print("private repository check failed:", e)
+        private_repos = graphql(token, "query { viewer { repositories(privacy: PRIVATE) { totalCount } } }", {})["repositories"]["totalCount"]
+    except SystemExit:
+        private_repos = 0
+    print("private repositories the token can open:", private_repos)
     user = fetch(token)
+    user["sees_private"] = private_repos > 0
     by_repo = user["contributionsCollection"]["commitContributionsByRepository"]
     private = sum(r["contributions"]["totalCount"] for r in by_repo if r["repository"]["isPrivate"])
     print(f"visible repositories with commits: {len(by_repo)}, private: {sum(r['repository']['isPrivate'] for r in by_repo)}, "
