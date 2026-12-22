@@ -5,6 +5,7 @@ Run by .github/workflows/profile.yml. Needs GITHUB_TOKEN in the environment; use
 import datetime as dt
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -52,6 +53,14 @@ def fetch(token):
         cc = graphql(token, YEAR_QUERY, {"login": LOGIN, "from": f"{year}-01-01T00:00:00Z", "to": to.strftime("%Y-%m-%dT%H:%M:%SZ")})["contributionsCollection"]
         years.append(cc)
     user["years"], user["since"] = years, start
+    try:
+        calendar = {}
+        for year in range(start, now.year + 1):
+            calendar.update(calendar_days(f"?from={year}-01-01&to={year}-12-31"))
+        calendar.update(calendar_days())
+        user["calendar"] = {d: n for d, n in calendar.items() if d <= now.strftime("%Y-%m-%d") or n}
+    except Exception as e:  # the page layout may change: fall back to the API's UTC days
+        print("calendar page not read:", type(e).__name__)
     return user
 
 
@@ -86,6 +95,20 @@ def private_commits(token, year):
     return total if readable else None
 
 
+def calendar_days(query=""):
+    """Day counts exactly as the public profile calendar shows them (it uses the profile's time zone, the API uses UTC)."""
+    req = urllib.request.Request(f"https://github.com/users/{LOGIN}/contributions{query}", headers={"User-Agent": "profile-stats"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        page = r.read().decode("utf-8", "replace")
+    ids = dict(re.findall(r'data-date="(\d{4}-\d\d-\d\d)" id="(contribution-day-component-[\d-]+)"', page))
+    tips = dict(re.findall(r'for="(contribution-day-component-[\d-]+)"[^>]*>([^<]+)<', page))
+    days = {}
+    for date, cell in ids.items():
+        m = re.match(r"(\d+) contribution", tips.get(cell, ""))
+        days[date] = int(m.group(1)) if m else 0
+    return days
+
+
 def streaks(days):
     """Current streak (today may still be empty) and longest streak, in days."""
     longest = run = 0
@@ -106,11 +129,15 @@ def render(u):
     weeks = cc["contributionCalendar"]["weeks"]
     days = [d for w in weeks for d in w["contributionDays"]]
     all_days = sorted({d["date"]: d for y in u["years"] for w in y["contributionCalendar"]["weeks"] for d in w["contributionDays"]}.values(), key=lambda d: d["date"])
+    if u.get("calendar"):
+        all_days = [{"date": d, "contributionCount": n} for d, n in sorted(u["calendar"].items())]
     current, longest = streaks(all_days)
     stars = sum(n["stargazerCount"] for n in u["repositories"]["nodes"])
     latest = u["years"][-1]
     year = u["since"] + len(u["years"]) - 1
     year_days = [d for w in latest["contributionCalendar"]["weeks"] for d in w["contributionDays"]]
+    if u.get("calendar"):
+        year_days = [d for d in all_days if d["date"].startswith(str(year))]
     active = sum(1 for d in year_days if d["contributionCount"])
     public_commits = latest["totalCommitContributions"] - sum(
         r["contributions"]["totalCount"] for r in latest.get("commitContributionsByRepository", []) if r["repository"]["isPrivate"])
