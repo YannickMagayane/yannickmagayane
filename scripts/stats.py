@@ -124,6 +124,8 @@ def main():
         sys.exit("GITHUB_TOKEN is not set")
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
     out.mkdir(parents=True, exist_ok=True)
+    kinds = {"github_pat_": "fine-grained personal token", "ghp_": "classic personal token", "ghs_": "GitHub Actions token", "gho_": "OAuth token"}
+    print("token type:", next((v for k, v in kinds.items() if token.startswith(k)), "unknown"))
     user = fetch(token)
     by_repo = user["contributionsCollection"]["commitContributionsByRepository"]
     private = sum(r["contributions"]["totalCount"] for r in by_repo if r["repository"]["isPrivate"])
