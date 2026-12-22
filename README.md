@@ -28,6 +28,12 @@ I build complete products, from the Django API to the React Native app, and I ap
   <img src="assets/cards/flagship_eyo.svg" width="100%" alt="Eyo Backend: marketplace, point of sale, logistics and payments with Django, DRF, PostgreSQL, Redis and Celery (private repository)">
 </p>
 
+## Automation
+
+<p align="center">
+  <a href="https://github.com/YannickMagayane/kaggle-notebook-notify"><img src="assets/cards/flagship_notify.svg" width="100%" alt="kaggle-notebook-notify: emails you when a Kaggle notebook finishes, with GitHub Actions, Bash and Python"></a>
+</p>
+
 ## More projects
 
 <p align="center">
