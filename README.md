@@ -75,6 +75,31 @@ Exploration, visualization and forecasting on mining sector data.
 `Python` `Jupyter` `Forecasting`
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+
+### [HyperSaro: full Django shop](https://github.com/YannickMagayane/E-commerce_produit_alimentaire)
+Complete e-commerce site for food products: accounts, catalog, cart, orders, receipts, mobile money payments and a management dashboard.
+
+`Django 5.2` `django-allauth` `Tailwind CSS`
+</td>
+<td width="50%" valign="top">
+
+### [MyHealth Companion: mobile app](https://github.com/YannickMagayane/health)
+React Native app to follow your health: symptom tracker, medical results with charts, appointments, notifications and an AI chat.
+
+`React Native` `Expo` `React Navigation`
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+### [unix-data-pipeline](https://github.com/YannickMagayane/unix-data-pipeline)
+Reproducible logistics data platform built on UNIX pipelines: cleaning, joins and statistics with shell tools, a data quality audit with iragi, loading into PostgreSQL 16, a Metabase dashboard behind Traefik, gnuplot charts and a LaTeX report. Runs in Docker, tested with pytest and shellcheck.
+
+`Bash` `UNIX pipelines` `PostgreSQL` `Docker` `Traefik`
+</td>
+</tr>
 </table>
 
 ## Tech stack
