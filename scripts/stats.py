@@ -1,4 +1,4 @@
-"""Builds dist/stats.svg from the GitHub GraphQL API: contributions of the last year, streaks and a weekly chart.
+"""Builds dist/stats.svg from the GitHub GraphQL API: contributions since the account was created, the last 12 months, streaks and a weekly chart.
 
 Run by .github/workflows/profile.yml. Needs GITHUB_TOKEN in the environment; uses the standard library only.
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 LOGIN = os.environ.get("PROFILE_LOGIN", "YannickMagayane")
 QUERY = """query($login: String!) { user(login: $login) {
-  followers { totalCount }
+  createdAt followers { totalCount }
   repositories(ownerAffiliations: OWNER, privacy: PUBLIC, first: 100, isFork: false) { totalCount nodes { stargazerCount } }
   contributionsCollection {
     totalCommitContributions totalPullRequestContributions totalIssueContributions
@@ -20,8 +20,15 @@ QUERY = """query($login: String!) { user(login: $login) {
   } } }"""
 
 
-def fetch(token):
-    body = json.dumps({"query": QUERY, "variables": {"login": LOGIN}}).encode()
+YEAR_QUERY = """query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) {
+  contributionsCollection(from: $from, to: $to) {
+    totalCommitContributions totalPullRequestContributions totalPullRequestReviewContributions
+    contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
+  } } }"""
+
+
+def graphql(token, query, variables):
+    body = json.dumps({"query": query, "variables": variables}).encode()
     req = urllib.request.Request("https://api.github.com/graphql", body,
                                  {"Authorization": f"bearer {token}", "Content-Type": "application/json", "User-Agent": "profile-stats"})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -29,6 +36,20 @@ def fetch(token):
     if "errors" in data:
         sys.exit(f"GraphQL error: {data['errors'][0].get('message', 'unknown')}")
     return data["data"]["user"]
+
+
+def fetch(token):
+    """Last 12 months, plus one query per calendar year since the account was created (the API caps a range at one year)."""
+    user = graphql(token, QUERY, {"login": LOGIN})
+    start = int(user["createdAt"][:4])
+    now = dt.datetime.now(dt.timezone.utc)
+    years = []
+    for year in range(start, now.year + 1):
+        to = min(now, dt.datetime(year, 12, 31, 23, 59, 59, tzinfo=dt.timezone.utc))
+        cc = graphql(token, YEAR_QUERY, {"login": LOGIN, "from": f"{year}-01-01T00:00:00Z", "to": to.strftime("%Y-%m-%dT%H:%M:%SZ")})["contributionsCollection"]
+        years.append(cc)
+    user["years"], user["since"] = years, start
+    return user
 
 
 def streaks(days):
@@ -50,14 +71,18 @@ def render(u):
     cc = u["contributionsCollection"]
     weeks = cc["contributionCalendar"]["weeks"]
     days = [d for w in weeks for d in w["contributionDays"]]
-    current, longest = streaks(days)
+    all_days = sorted({d["date"]: d for y in u["years"] for w in y["contributionCalendar"]["weeks"] for d in w["contributionDays"]}.values(), key=lambda d: d["date"])
+    current, longest = streaks(all_days)
+    total = sum(y["contributionCalendar"]["totalContributions"] for y in u["years"])
+    commits = sum(y["totalCommitContributions"] for y in u["years"])
+    prs = sum(y["totalPullRequestContributions"] + y["totalPullRequestReviewContributions"] for y in u["years"])
     stars = sum(n["stargazerCount"] for n in u["repositories"]["nodes"])
-    tiles = [(f"{cc['contributionCalendar']['totalContributions']:,}", "contributions, last 12 months"),
-             (f"{cc['totalCommitContributions']:,}", "commits"),
+    tiles = [(f"{total:,}", f"contributions, since {u['since']}"),
+             (f"{cc['contributionCalendar']['totalContributions']:,}", "contributions, last 12 months"),
+             (f"{commits:,}", f"commits, since {u['since']}"),
              (f"{current} d", "current streak"),
              (f"{longest} d", "longest streak"),
-             (f"{u['repositories']['totalCount']}", "public, repositories"),
-             (f"{cc['totalPullRequestContributions'] + cc['totalPullRequestReviewContributions']}", "pull requests, and reviews")]
+             (f"{prs:,}", "pull requests, and reviews")]
     W, H = 1000, 300
     out = []
     for i, (num, label) in enumerate(tiles):
@@ -79,12 +104,12 @@ def render(u):
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%b %d, %Y")
     private = cc["restrictedContributionsCount"]
     note = f"includes {private:,} private contributions · " if private else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub activity: {tiles[0][0]} contributions in the last 12 months, {tiles[1][0]} commits, current streak {current} days, longest streak {longest} days, {stars} stars">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub activity: {tiles[0][0]} contributions since {u['since']}, {tiles[1][0]} in the last 12 months, {tiles[2][0]} commits, current streak {current} days, longest streak {longest} days, {stars} stars">
 <style>text{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}}.n{{font:700 26px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#F8FAFC}}.l{{font-size:11.5px;fill:#7DD3FC}}.h{{font-size:13px;letter-spacing:1.6px;fill:#38BDF8}}.s{{font-size:11px;fill:#64748B}}</style>
 <defs><linearGradient id="bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1D4ED8"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
 <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="#0b1220" stroke="#1e3a8a" stroke-opacity=".6"/>
-<text x="30" y="44" class="h">GITHUB ACTIVITY · LAST 12 MONTHS</text>
-<text x="{cx}" y="44" class="h">COMMITS AND CONTRIBUTIONS PER WEEK</text>
+<text x="30" y="44" class="h">GITHUB ACTIVITY</text>
+<text x="{cx}" y="44" class="h">CONTRIBUTIONS PER WEEK · LAST 12 MONTHS</text>
 <line x1="{cx}" y1="{base + .5}" x2="{cx + cw}" y2="{base + .5}" stroke="#334155"/>
 {''.join(out)}
 <text x="{cx}" y="{base + 22}" class="s">{note}updated automatically · {stamp}</text>
