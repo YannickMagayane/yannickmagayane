@@ -49,7 +49,7 @@ I build complete products, from the Django API to the React Native app, and I ap
 
 ## GitHub activity
 
-<p align="center"><img src="https://raw.githubusercontent.com/YannickMagayane/yannickmagayane/output/stats.svg" width="100%" alt="GitHub activity of the last 12 months, updated automatically"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/YannickMagayane/yannickmagayane/output/stats.svg" width="100%" alt="GitHub activity this year, updated automatically every 30 minutes"></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/YannickMagayane/yannickmagayane/output/github-snake-dark.svg">
