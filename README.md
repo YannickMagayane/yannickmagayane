@@ -53,14 +53,4 @@ I build complete products, from the Django API to the React Native app, and I ap
 
 <p align="center"><img src="assets/cards/stack.svg" width="100%" alt="Back end: Python, Django, PostgreSQL, Redis, Celery. Front end and mobile: TypeScript, React Native, Expo, Vue.js, HTMX, Tailwind CSS. Data and machine learning: pandas, NumPy, scikit-learn, TensorFlow, Jupyter, Kaggle. Infrastructure: Docker, Traefik, Linux, Bash."></p>
 
-## GitHub activity
-
-<p align="center"><img src="https://raw.githubusercontent.com/YannickMagayane/yannickmagayane/output/stats.svg" width="100%" alt="GitHub activity this year, updated automatically every 30 minutes"></p>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/YannickMagayane/yannickmagayane/output/github-snake-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/YannickMagayane/yannickmagayane/output/github-snake.svg">
-  <img alt="Contribution graph eaten by a snake, updated automatically" src="https://raw.githubusercontent.com/YannickMagayane/yannickmagayane/output/github-snake-dark.svg" width="100%">
-</picture>
-
 <p align="center"><img src="assets/footer.svg" width="100%" alt="Engineering ideas. Building intelligence. Creating impact."></p>
