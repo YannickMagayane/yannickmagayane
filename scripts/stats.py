@@ -77,9 +77,11 @@ def render(u):
     commits = sum(y["totalCommitContributions"] for y in u["years"])
     prs = sum(y["totalPullRequestContributions"] + y["totalPullRequestReviewContributions"] for y in u["years"])
     stars = sum(n["stargazerCount"] for n in u["repositories"]["nodes"])
-    tiles = [(f"{total:,}", f"contributions, since {u['since']}"),
-             (f"{cc['contributionCalendar']['totalContributions']:,}", "contributions, last 12 months"),
-             (f"{commits:,}", f"commits, since {u['since']}"),
+    latest = u["years"][-1]
+    year = u["since"] + len(u["years"]) - 1
+    tiles = [(f"{latest['contributionCalendar']['totalContributions']:,}", f"contributions, in {year}"),
+             (f"{latest['totalCommitContributions']:,}", f"commits, in {year}"),
+             (f"{total:,}", f"contributions, since {u['since']}"),
              (f"{current} d", "current streak"),
              (f"{longest} d", "longest streak"),
              (f"{prs:,}", "pull requests, and reviews")]
@@ -104,7 +106,7 @@ def render(u):
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%b %d, %Y")
     private = cc["restrictedContributionsCount"]
     note = f"includes {private:,} private contributions · " if private else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub activity: {tiles[0][0]} contributions since {u['since']}, {tiles[1][0]} in the last 12 months, {tiles[2][0]} commits, current streak {current} days, longest streak {longest} days, {stars} stars">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub activity: {tiles[0][0]} contributions in {year}, {tiles[1][0]} commits in {year}, {tiles[2][0]} contributions since {u['since']}, current streak {current} days, longest streak {longest} days, {stars} star{'s' if stars != 1 else ''}">
 <style>text{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}}.n{{font:700 26px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#F8FAFC}}.l{{font-size:11.5px;fill:#7DD3FC}}.h{{font-size:13px;letter-spacing:1.6px;fill:#38BDF8}}.s{{font-size:11px;fill:#64748B}}</style>
 <defs><linearGradient id="bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1D4ED8"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
 <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="#0b1220" stroke="#1e3a8a" stroke-opacity=".6"/>
