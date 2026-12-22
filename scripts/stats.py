@@ -107,7 +107,7 @@ def render(u):
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%b %d, %Y")
     private = cc["restrictedContributionsCount"]
     note = f"includes {private:,} private contributions · " if private else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub activity in {year}: {tiles[0][0]} commits, {tiles[1][0]} contributions, {active} active days, current streak {current} days, longest streak {longest} days, {stars} star{'s' if stars != 1 else ''}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub activity in {year}: {tiles[0][0]} {commit_label}, {tiles[1][0]} contributions, {active} active days, current streak {current} days, longest streak {longest} days, {stars} star{'s' if stars != 1 else ''}">
 <style>text{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}}.n{{font:700 26px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#F8FAFC}}.l{{font-size:11.5px;fill:#7DD3FC}}.h{{font-size:13px;letter-spacing:1.6px;fill:#38BDF8}}.s{{font-size:11px;fill:#64748B}}</style>
 <defs><linearGradient id="bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1D4ED8"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
 <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="#0b1220" stroke="#1e3a8a" stroke-opacity=".6"/>
@@ -132,6 +132,13 @@ def main():
     except SystemExit:
         private_repos = 0
     print("private repositories the token can open:", private_repos)
+    try:
+        req = urllib.request.Request("https://api.github.com/user/repos?visibility=private&per_page=100",
+                                     headers={"Authorization": f"bearer {token}", "User-Agent": "profile-stats"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            print("private repositories over REST:", len(json.load(r)))
+    except Exception as e:  # diagnostic only
+        print("REST check failed:", type(e).__name__, getattr(e, "code", ""))
     user = fetch(token)
     user["sees_private"] = private_repos > 0
     by_repo = user["contributionsCollection"]["commitContributionsByRepository"]
