@@ -16,6 +16,7 @@ QUERY = """query($login: String!) { user(login: $login) {
   contributionsCollection {
     totalCommitContributions totalPullRequestContributions totalIssueContributions
     totalPullRequestReviewContributions restrictedContributionsCount
+    commitContributionsByRepository(maxRepositories: 100) { repository { isPrivate } contributions { totalCount } }
     contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
   } } }"""
 
@@ -123,7 +124,12 @@ def main():
         sys.exit("GITHUB_TOKEN is not set")
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "stats.svg").write_text(render(fetch(token)), encoding="utf-8")
+    user = fetch(token)
+    by_repo = user["contributionsCollection"]["commitContributionsByRepository"]
+    private = sum(r["contributions"]["totalCount"] for r in by_repo if r["repository"]["isPrivate"])
+    print(f"visible repositories with commits: {len(by_repo)}, private: {sum(r['repository']['isPrivate'] for r in by_repo)}, "
+          f"private commits: {private}, restricted contributions: {user['contributionsCollection']['restrictedContributionsCount']}")
+    (out / "stats.svg").write_text(render(user), encoding="utf-8")
     print(f"wrote {out / 'stats.svg'}")
 
 
