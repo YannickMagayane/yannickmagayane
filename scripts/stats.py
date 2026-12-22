@@ -1,4 +1,4 @@
-"""Builds dist/stats.svg from the GitHub GraphQL API: contributions since the account was created, the last 12 months, streaks and a weekly chart.
+"""Builds dist/stats.svg from the GitHub GraphQL API: commits and contributions of the current calendar year, streaks since the account was created and a weekly chart.
 
 Run by .github/workflows/profile.yml. Needs GITHUB_TOKEN in the environment; uses the standard library only.
 """
@@ -39,7 +39,7 @@ def graphql(token, query, variables):
 
 
 def fetch(token):
-    """Last 12 months, plus one query per calendar year since the account was created (the API caps a range at one year)."""
+    """Profile data, plus one query per calendar year since the account was created (the API caps a range at one year)."""
     user = graphql(token, QUERY, {"login": LOGIN})
     start = int(user["createdAt"][:4])
     now = dt.datetime.now(dt.timezone.utc)
@@ -73,18 +73,17 @@ def render(u):
     days = [d for w in weeks for d in w["contributionDays"]]
     all_days = sorted({d["date"]: d for y in u["years"] for w in y["contributionCalendar"]["weeks"] for d in w["contributionDays"]}.values(), key=lambda d: d["date"])
     current, longest = streaks(all_days)
-    total = sum(y["contributionCalendar"]["totalContributions"] for y in u["years"])
-    commits = sum(y["totalCommitContributions"] for y in u["years"])
-    prs = sum(y["totalPullRequestContributions"] + y["totalPullRequestReviewContributions"] for y in u["years"])
     stars = sum(n["stargazerCount"] for n in u["repositories"]["nodes"])
     latest = u["years"][-1]
     year = u["since"] + len(u["years"]) - 1
-    tiles = [(f"{latest['contributionCalendar']['totalContributions']:,}", f"contributions, in {year}"),
-             (f"{latest['totalCommitContributions']:,}", f"commits, in {year}"),
-             (f"{total:,}", f"contributions, since {u['since']}"),
+    year_days = [d for w in latest["contributionCalendar"]["weeks"] for d in w["contributionDays"]]
+    active = sum(1 for d in year_days if d["contributionCount"])
+    tiles = [(f"{latest['totalCommitContributions']:,}", f"commits, in {year}"),
+             (f"{latest['contributionCalendar']['totalContributions']:,}", f"contributions, in {year}"),
+             (f"{active}", f"active days, in {year}"),
              (f"{current} d", "current streak"),
              (f"{longest} d", "longest streak"),
-             (f"{prs:,}", "pull requests, and reviews")]
+             (f"{latest['totalPullRequestContributions'] + latest['totalPullRequestReviewContributions']:,}", f"PRs and reviews, in {year}")]
     W, H = 1000, 300
     out = []
     for i, (num, label) in enumerate(tiles):
@@ -106,11 +105,11 @@ def render(u):
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%b %d, %Y")
     private = cc["restrictedContributionsCount"]
     note = f"includes {private:,} private contributions · " if private else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub activity: {tiles[0][0]} contributions in {year}, {tiles[1][0]} commits in {year}, {tiles[2][0]} contributions since {u['since']}, current streak {current} days, longest streak {longest} days, {stars} star{'s' if stars != 1 else ''}">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub activity in {year}: {tiles[0][0]} commits, {tiles[1][0]} contributions, {active} active days, current streak {current} days, longest streak {longest} days, {stars} star{'s' if stars != 1 else ''}">
 <style>text{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}}.n{{font:700 26px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#F8FAFC}}.l{{font-size:11.5px;fill:#7DD3FC}}.h{{font-size:13px;letter-spacing:1.6px;fill:#38BDF8}}.s{{font-size:11px;fill:#64748B}}</style>
 <defs><linearGradient id="bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1D4ED8"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
 <rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="#0b1220" stroke="#1e3a8a" stroke-opacity=".6"/>
-<text x="30" y="44" class="h">GITHUB ACTIVITY</text>
+<text x="30" y="44" class="h">GITHUB ACTIVITY · {year}</text>
 <text x="{cx}" y="44" class="h">CONTRIBUTIONS PER WEEK · LAST 12 MONTHS</text>
 <line x1="{cx}" y1="{base + .5}" x2="{cx + cw}" y2="{base + .5}" stroke="#334155"/>
 {''.join(out)}
