@@ -1,0 +1,105 @@
+"""Builds dist/stats.svg from the GitHub GraphQL API: contributions of the last year, streaks and a weekly chart.
+
+Run by .github/workflows/profile.yml. Needs GITHUB_TOKEN in the environment; uses the standard library only.
+"""
+import datetime as dt
+import json
+import os
+import sys
+import urllib.request
+from pathlib import Path
+
+LOGIN = os.environ.get("PROFILE_LOGIN", "YannickMagayane")
+QUERY = """query($login: String!) { user(login: $login) {
+  followers { totalCount }
+  repositories(ownerAffiliations: OWNER, privacy: PUBLIC, first: 100, isFork: false) { totalCount nodes { stargazerCount } }
+  contributionsCollection {
+    totalCommitContributions totalPullRequestContributions totalIssueContributions
+    totalPullRequestReviewContributions restrictedContributionsCount
+    contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
+  } } }"""
+
+
+def fetch(token):
+    body = json.dumps({"query": QUERY, "variables": {"login": LOGIN}}).encode()
+    req = urllib.request.Request("https://api.github.com/graphql", body,
+                                 {"Authorization": f"bearer {token}", "Content-Type": "application/json", "User-Agent": "profile-stats"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.load(r)
+    if "errors" in data:
+        sys.exit(f"GraphQL error: {data['errors'][0].get('message', 'unknown')}")
+    return data["data"]["user"]
+
+
+def streaks(days):
+    """Current streak (today may still be empty) and longest streak, in days."""
+    longest = run = 0
+    for d in days:
+        run = run + 1 if d["contributionCount"] else 0
+        longest = max(longest, run)
+    current = 0
+    tail = days[:-1] if days and not days[-1]["contributionCount"] else days
+    for d in reversed(tail):
+        if not d["contributionCount"]:
+            break
+        current += 1
+    return current, longest
+
+
+def render(u):
+    cc = u["contributionsCollection"]
+    weeks = cc["contributionCalendar"]["weeks"]
+    days = [d for w in weeks for d in w["contributionDays"]]
+    current, longest = streaks(days)
+    stars = sum(n["stargazerCount"] for n in u["repositories"]["nodes"])
+    tiles = [(f"{cc['contributionCalendar']['totalContributions']:,}", "contributions, last 12 months"),
+             (f"{cc['totalCommitContributions']:,}", "commits"),
+             (f"{current} d", "current streak"),
+             (f"{longest} d", "longest streak"),
+             (f"{u['repositories']['totalCount']}", "public, repositories"),
+             (f"{cc['totalPullRequestContributions'] + cc['totalPullRequestReviewContributions']}", "pull requests, and reviews")]
+    W, H = 1000, 300
+    out = []
+    for i, (num, label) in enumerate(tiles):
+        x, y = 30 + (i % 3) * 152, 70 + (i // 3) * 104
+        out.append(f'<g opacity="0"><animate attributeName="opacity" from="0" to="1" begin="{.15 * i:.2f}s" dur=".5s" fill="freeze"/>'
+                   f'<rect x="{x}" y="{y}" width="140" height="92" rx="12" fill="#38BDF8" fill-opacity=".07" stroke="#38BDF8" stroke-opacity=".3"/>'
+                   f'<text x="{x + 14}" y="{y + 42}" class="n">{num}</text>'
+                   f'<text x="{x + 14}" y="{y + 66}" class="l">{label.split(", ")[0]}</text>'
+                   f'<text x="{x + 14}" y="{y + 81}" class="l">{label.split(", ")[1] if ", " in label else ""}</text></g>')
+    counts = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in weeks][-52:]
+    top = max(counts) or 1
+    cx, cw, ch, base = 500, 470, 170, 244
+    bw = cw / len(counts)
+    for i, c in enumerate(counts):
+        h = max(2, ch * c / top)
+        out.append(f'<rect x="{cx + i * bw:.1f}" y="{base - h:.1f}" width="{bw - 2:.1f}" height="{h:.1f}" rx="2" fill="url(#bar)">'
+                   f'<animate attributeName="height" from="0" to="{h:.1f}" begin="{.4 + .012 * i:.2f}s" dur=".6s" fill="freeze"/>'
+                   f'<animate attributeName="y" from="{base}" to="{base - h:.1f}" begin="{.4 + .012 * i:.2f}s" dur=".6s" fill="freeze"/></rect>')
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%b %d, %Y")
+    private = cc["restrictedContributionsCount"]
+    note = f"includes {private:,} private contributions · " if private else ""
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="GitHub activity: {tiles[0][0]} contributions in the last 12 months, {tiles[1][0]} commits, current streak {current} days, longest streak {longest} days, {stars} stars">
+<style>text{{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}}.n{{font:700 26px system-ui,-apple-system,'Segoe UI',sans-serif;fill:#F8FAFC}}.l{{font-size:11.5px;fill:#7DD3FC}}.h{{font-size:13px;letter-spacing:1.6px;fill:#38BDF8}}.s{{font-size:11px;fill:#64748B}}</style>
+<defs><linearGradient id="bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1D4ED8"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="18" fill="#0b1220" stroke="#1e3a8a" stroke-opacity=".6"/>
+<text x="30" y="44" class="h">GITHUB ACTIVITY · LAST 12 MONTHS</text>
+<text x="{cx}" y="44" class="h">COMMITS AND CONTRIBUTIONS PER WEEK</text>
+<line x1="{cx}" y1="{base + .5}" x2="{cx + cw}" y2="{base + .5}" stroke="#334155"/>
+{''.join(out)}
+<text x="{cx}" y="{base + 22}" class="s">{note}updated automatically · {stamp}</text>
+</svg>"""
+
+
+def main():
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        sys.exit("GITHUB_TOKEN is not set")
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "dist")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "stats.svg").write_text(render(fetch(token)), encoding="utf-8")
+    print(f"wrote {out / 'stats.svg'}")
+
+
+if __name__ == "__main__":
+    main()
