@@ -19,13 +19,16 @@
 
 I build complete products, from the Django API to the React Native app, and I apply machine learning to health, mining and business data. Django is my main tool: REST APIs, background jobs, payments, dashboards and tests, shipped with Docker.
 
-## Django in production
+## Main Django projects
 
 <p align="center">
   <a href="https://github.com/YannickMagayane/sante_spatio_temporel"><img src="assets/cards/flagship_sante.svg" width="100%" alt="HealthDRC Intelligence: epidemic forecasting for DR Congo with Django, HTMX, TensorFlow and GeoPandas"></a>
 </p>
 <p align="center">
   <img src="assets/cards/flagship_eyo.svg" width="100%" alt="Eyo Backend: marketplace, point of sale, logistics and payments with Django, DRF, PostgreSQL, Redis and Celery (private repository)">
+</p>
+<p align="center">
+  <img src="assets/cards/flagship_cesemi.svg" width="100%" alt="CESEMI: professional coaching platform with live video sessions, payments and AI document search that cites its sources, with Django, PostgreSQL, Celery, ChromaDB, WebRTC and Stripe (private repository)">
 </p>
 
 ## Automation
@@ -38,22 +41,21 @@ I build complete products, from the Django API to the React Native app, and I ap
 
 <p align="center">
   <img src="assets/cards/mosungi.svg" width="49%" alt="Mosungi: AI voice assistant that answers business calls in French, Lingala, Swahili and English, with Django, LiveKit and React Native (in development, private repository)">
-  <img src="assets/cards/cesemi.svg" width="49%" alt="CESEMI: professional coaching platform with live video sessions and AI document search, with Django, ChromaDB, WebRTC and Stripe (private repository)">
-</p>
-<p align="center">
   <a href="https://github.com/YannickMagayane/E-commerce_produit_alimentaire"><img src="assets/cards/hypersaro.svg" width="49%" alt="HyperSaro, a full Django food shop"></a>
+</p>
+<p align="center">
   <a href="https://github.com/YannickMagayane/Mayele_IA"><img src="assets/cards/mayele.svg" width="49%" alt="Mayele IA, a Django AI platform"></a>
-</p>
-<p align="center">
   <a href="https://github.com/YannickMagayane/kaggle-competitions"><img src="assets/cards/kaggle.svg" width="49%" alt="kaggle-competitions"></a>
+</p>
+<p align="center">
   <a href="https://github.com/YannickMagayane/iragi"><img src="assets/cards/iragi.svg" width="49%" alt="iragi on PyPI"></a>
-</p>
-<p align="center">
   <a href="https://github.com/YannickMagayane/kuprea"><img src="assets/cards/kuprea.svg" width="49%" alt="kuprea"></a>
-  <a href="https://github.com/YannickMagayane/unix-data-pipeline"><img src="assets/cards/unix.svg" width="49%" alt="unix-data-pipeline"></a>
 </p>
 <p align="center">
+  <a href="https://github.com/YannickMagayane/unix-data-pipeline"><img src="assets/cards/unix.svg" width="49%" alt="unix-data-pipeline"></a>
   <a href="https://github.com/YannickMagayane/mining_data_predictive_analysis"><img src="assets/cards/mining.svg" width="49%" alt="Mining data analysis: charts and five-year forecasts on simulated data, with Python, pandas and scikit-learn"></a>
+</p>
+<p align="center">
   <img src="assets/cards/mineintelligence.svg" width="49%" alt="MineIntelligence: decision support prototype for mining operations, on simulated data, with Django, PostgreSQL and Vue.js (code not public)">
 </p>
 
