@@ -52,6 +52,10 @@ I build complete products, from the Django API to the React Native app, and I ap
   <a href="https://github.com/YannickMagayane/kuprea"><img src="assets/cards/kuprea.svg" width="49%" alt="kuprea"></a>
   <a href="https://github.com/YannickMagayane/unix-data-pipeline"><img src="assets/cards/unix.svg" width="49%" alt="unix-data-pipeline"></a>
 </p>
+<p align="center">
+  <a href="https://github.com/YannickMagayane/mining_data_predictive_analysis"><img src="assets/cards/mining.svg" width="49%" alt="Mining data analysis: charts and five-year forecasts on simulated data, with Python, pandas and scikit-learn"></a>
+  <img src="assets/cards/mineintelligence.svg" width="49%" alt="MineIntelligence: decision support prototype for mining operations, on simulated data, with Django, PostgreSQL and Vue.js (code not public)">
+</p>
 
 ## Tech stack
 
