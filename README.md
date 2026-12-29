@@ -37,6 +37,10 @@ I build complete products, from the Django API to the React Native app, and I ap
 ## More projects
 
 <p align="center">
+  <img src="assets/cards/mosungi.svg" width="49%" alt="Mosungi: AI voice assistant that answers business calls in French, Lingala, Swahili and English, with Django, LiveKit and React Native (in development, private repository)">
+  <img src="assets/cards/cesemi.svg" width="49%" alt="CESEMI: professional coaching platform with live video sessions and AI document search, with Django, ChromaDB, WebRTC and Stripe (private repository)">
+</p>
+<p align="center">
   <a href="https://github.com/YannickMagayane/E-commerce_produit_alimentaire"><img src="assets/cards/hypersaro.svg" width="49%" alt="HyperSaro, a full Django food shop"></a>
   <a href="https://github.com/YannickMagayane/Mayele_IA"><img src="assets/cards/mayele.svg" width="49%" alt="Mayele IA, a Django AI platform"></a>
 </p>
