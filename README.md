@@ -31,6 +31,16 @@ I build complete products, from the Django API to the React Native app, and I ap
   <img src="assets/cards/flagship_cesemi.svg" width="100%" alt="CESEMI: professional coaching platform with live video sessions, payments and AI document search that cites its sources, with Django, PostgreSQL, Celery, ChromaDB, WebRTC and Stripe (private repository)">
 </p>
 
+## Kaggle
+
+I compete as [**yannickmagayane**](https://www.kaggle.com/yannickmagayane). The code is public in [kaggle-competitions](https://github.com/YannickMagayane/kaggle-competitions).
+
+| Competition | What I built | Result |
+|---|---|---|
+| [Playground S6E12](https://www.kaggle.com/competitions/playground-series-s6e12) | Blend of many models for employee attrition | **258th of 3,513** teams, top 8% |
+| [Predict Rental Price](https://www.kaggle.com/competitions/playground-predict-rental-price) | Boosted trees and neural networks for Airbnb prices | In progress, until 31 January 2027 |
+| [PetFinder: AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good) | Long Wait Club, a web app that helps shelter pets get adopted sooner: [live demo](https://longwait.rehoboth-services.org) | Submitted, waiting for the jury |
+
 ## Automation
 
 <p align="center">
